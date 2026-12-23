@@ -26,6 +26,7 @@
 - tg_bot_token - токен Телеграм-бота
 - tg_updates_timeout - время ожидания новых событий в Телеграм
 - admin_chat_id - id чата с администратором в Телеграм
+- tg_proxys - прокси, используемые для подключения до Телеграм
 - default_header - заголовок запросов, с которыми будет обращаться бот к SIEM
 - ping_sticker - ссылка на GIF-анимацию или file_id, которую пришлет бот в ответ на команду /ping в Telegram
 
@@ -41,7 +42,7 @@ tg_bot_token для работы бота можно получить у https:/
 Запуск скрипта возможен как на удаленной машине, так и на машине с SIEM. Скрипт одинаково работает как на Windows, так и на Unix-подобной системе. Работоспособность проверена на Python 3.7 и Python 3.10.
 
 Для первого запуска по SSH рекомендую использовать следующую команду: 
-```python3 mp-siem-tg-bot-notification.py```
+```python3 main.py```
 
 При первом запуске файл БД будет создан автоматически по пути, указанному в параметре dbFileName в файле ```settings.py```.
 
@@ -68,7 +69,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=/указать путь к каталогу со скриптом/
-ExecStart=/указать путь к используемой версии питона/python3 mp-siem-tg-bot-notification.py
+ExecStart=/указать путь к используемой версии питона/python3 main.py
 
 Restart=always
 RestartSec=60
