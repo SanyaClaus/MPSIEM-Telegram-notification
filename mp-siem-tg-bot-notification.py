@@ -222,7 +222,7 @@ def tg_get_updates(offset=0):
         response = requests.get("https://api.telegram.org/bot" + settings.tg_bot_token + "/getUpdates?offset="
                                 + str(offset) + "&timeout=" + str(settings.tg_updates_timeout),
                                 timeout=(settings.tg_updates_timeout + 1, settings.tg_updates_timeout + 1),
-                                proxies=settings.proxys
+                                proxies=settings.tg_proxys
                                 )
         if response.status_code == 200:
             response = response.json()
@@ -307,7 +307,7 @@ def check_new_chats():
                                 tg_send_message(msg="Список чатов, куда отправляются оповещения об "
                                                     "инцидентах: {0}".format(accepted_list))
                             elif (up_type == "bot_command") and ("/accept" in up_text[:7]):
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     allow_chat_id = int(up_text[7:])
                                     result, reason = allow_chat(allow_chat_id)
                                     if result:
@@ -318,7 +318,7 @@ def check_new_chats():
                                     else:
                                         tg_send_message(msg=reason)
                             elif (up_type == "bot_command") and ("/deny" in up_text[:5]):
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     deny_chat_id = int(up_text[5:])
                                     if deny_chat_id in allowed_chats_ids.get():
                                         allowed_chats_ids.remove(deny_chat_id)
@@ -331,7 +331,7 @@ def check_new_chats():
                                 banned_list = str(db.get_many(cursor=bot_db_cursor, query=db_querys.user_banned_get))
                                 tg_send_message(msg="Список заблокированных чатов: {0}".format(banned_list))
                             elif (up_type == "bot_command") and ("/unban" in up_text[:6]):
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     unban_chat_id = int(up_text[6:])
                                     log(f"Разбанить {unban_chat_id}")
                                     if int(unban_chat_id) in banned_chats_ids.get():
@@ -343,7 +343,7 @@ def check_new_chats():
                                                         "заблокированных.".format(unban_chat_id))
                             elif (up_type == "bot_command") and ("/ban" in up_text[:4]):
                                 # TODO: забанить
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     ban_chat_id = up_text[4:]
                                     # удалить из листа оповещаемых
                                     if ban_chat_id in allowed_chats_ids.get():
@@ -355,7 +355,7 @@ def check_new_chats():
                                     else:
                                         tg_send_message(msg=reason)
                             elif (up_type == "bot_command") and ("/help" in up_text[:5]):
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     help_message = "/ping - проверка работоспособности бота\n" \
                                                    "`/accept[id]` - вручную разрешить отправку оповещений об " \
                                                    "инцидентах в чат по id (например `/accept123456789`)\n" \
@@ -375,7 +375,7 @@ def check_new_chats():
                                     "/ping" in up_text[:5]) and up_chat_id in allowed_chats_ids:
                                 tg_send_sticker(sticker_id=settings.ping_sticker, ids=[up_chat_id])
                             elif (up_type == "bot_command") and ("/debug" in up_text[:6]):
-                                if up_chat_id == settings.admin_chat_id:
+                                if up_chat_id == settings.tg_admin_chat_id:
                                     msg = f"last_incident_time = {last_incident_time.get()}\n" \
                                           f"last_update = {last_update.get()}\n" \
                                           f"chat_ids = {allowed_chats_ids.get()}\n" \
@@ -457,7 +457,7 @@ def check_new_chats():
                                         message_id=callback_message_id, reply_markup=keyboard)
                         log("В чате {0} обновлена информация об инциденте {1}".format(callback_chat_id, check_inc_id))
                         tg_answer_callback(callback_query_id=callback_id, text="Обновлена информация об инциденте")
-                if callback_user_id == settings.admin_chat_id:
+                if callback_user_id == settings.tg_admin_chat_id:
                     if 'accept' in callback_data[:6]:
                         accepted_chat_id = callback_data[6:]
                         result, reason = allow_chat(allow_chat_id=accepted_chat_id)
@@ -476,7 +476,7 @@ def check_new_chats():
                         text = f"Вы проигнорировали чат с id {ignored_chat_id} {datetime.now()}"
                         tg_edit_message(msg=text, chat_id=callback_chat_id, message_id=callback_message_id)
                     elif 'ban' in callback_data[:3]:
-                        if callback_user_id == settings.admin_chat_id:
+                        if callback_user_id == settings.tg_admin_chat_id:
                             ban_chat_id = callback_data[3:]
                             result, reason = ban_chat(int(ban_chat_id))
                             if result:
@@ -525,7 +525,7 @@ def tg_send_message(msg, ids=None, reply_markup=None, parse_mode=None, max_retri
     # Цикл отправляет сообщения всем перечисленным в ids пользователям
     # Если пользователь не указан, отправляет сообщение администратору
     if ids is None:
-        ids = [settings.admin_chat_id]
+        ids = [settings.tg_admin_chat_id]
     for id in ids:
         for attempt in range(max_retries):
             try:
@@ -537,7 +537,7 @@ def tg_send_message(msg, ids=None, reply_markup=None, parse_mode=None, max_retri
                 if reply_markup is not None:
                     data.update({'reply_markup': reply_markup})
                 response = requests.post("https://api.telegram.org/bot" + settings.tg_bot_token + "/sendMessage",
-                                         data=data, timeout=5, proxies=settings.proxys)
+                                         data=data, timeout=5, proxies=settings.tg_proxys)
                 if response.status_code == 200:
                     log("В чат {0} отправлено сообщение: {1}".format(id, msg).replace("\n", " \\ "))
                 else:
@@ -561,13 +561,13 @@ def tg_send_message(msg, ids=None, reply_markup=None, parse_mode=None, max_retri
 def tg_send_sticker(sticker_id, ids=None):
     # Если пользователь не указан, отправляет сообщение администратору
     if ids is None:
-        ids = [settings.admin_chat_id]
+        ids = [settings.tg_admin_chat_id]
     for id in ids:
         try:
             response = requests.post("https://api.telegram.org/bot" + settings.tg_bot_token + "/sendSticker",
                                      data={'chat_id': id,
                                            'sticker': sticker_id},
-                                     proxies=settings.proxys
+                                     proxies=settings.tg_proxys
             )
             if response.status_code == 200:
                 log("В чат {0} отправлен стикер или гифка: {1}".format(id, sticker_id).replace("\n", " \\ "))
@@ -583,7 +583,7 @@ def tg_edit_message(msg, chat_id, message_id, reply_markup=None):
                                        'message_id': message_id,
                                        'text': msg,
                                        'reply_markup': reply_markup},
-                                 proxies=settings.proxys)
+                                 proxies=settings.tg_proxys)
         if response.status_code == 200:
             log("Изменили сообщение с id {0}".format(message_id))
         else:
@@ -602,7 +602,7 @@ def tg_answer_callback(callback_query_id, text=None, show_alert=False, url=None,
                                        'url': url,
                                        'cache_time': cache_time
                                        },
-                                 proxies=settings.proxys)
+                                 proxies=settings.tg_proxys)
         if response.status_code == 200:
             log("Отправлен answerCallbackQuery: {0}".format(text))
         else:
@@ -644,16 +644,27 @@ if __name__ == "__main__":
     work = True
     while work:
         try:
-            # Запрос списка инцидентов
-            incidents = siem_get_incidents()
-            # Если не авторизован (случается при первом старте и при окончании действия токена)
-            if incidents == 401:  # Unauthorised
-                log("Не авторизован в SIEM, авторизуюсь.")
-                # Авторизоваться повторно
-                if not siem_get_bearer_token():
-                    tg_send_message(msg="Не удалось авторизоваться в SIEM: не правильный логин/пароль.")
-                    raise Exception("Не правильный логин/пароль")
+            try:
+                # Запрос списка инцидентов
+                incidents = siem_get_incidents()
+                # Если не авторизован (случается при первом старте и при окончании действия токена)
+                if incidents == 401:  # Unauthorised
+                    log("Не авторизован в SIEM, авторизуюсь.")
+                    # Авторизоваться повторно
+                    if not siem_get_bearer_token():
+                        tg_send_message(msg="Не удалось авторизоваться в SIEM: не правильный логин/пароль.")
+                        raise Exception("Не правильный логин/пароль")
+                    continue
+            except requests.exceptions.ConnectTimeout as ex:
+                log("SIEM не ответил на запрос списка инцидентов: {0}".format(ex))
+                tg_send_message(msg="SIEM не ответил на запрос списка инцидентов: {0}\nПродолжаем работу...".format(ex))
                 continue
+            except requests.exceptions.RequestException as ex:
+                msg = (f"Ошибка соединения с SIEM: {0}. Пробуем снова...".format(ex))
+                log(msg)
+                tg_send_message(msg=msg)
+                continue
+
             # Если новые инциденты найдены
             if len(incidents) > 0:
                 log("Найдены новые инциденты, пробую обработать их...")
